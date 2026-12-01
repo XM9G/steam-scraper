@@ -45,7 +45,7 @@ class SplitToursTests(unittest.TestCase):
         ]
 
         with app.test_request_context("/"):
-            html = render_template("index.html", upcoming_tours=tours, past_tours=[])
+            html = render_template("index.html", upcoming_tours=tours)
 
         self.assertIn("operator-srhc", html)
         self.assertIn("Seymour Railway Heritage Centre", html)
@@ -84,7 +84,6 @@ class SplitToursTests(unittest.TestCase):
             html = render_template(
                 "index.html",
                 upcoming_tours=tours,
-                past_tours=[],
                 last_updated=None,
             )
 
@@ -184,6 +183,7 @@ class SplitToursTests(unittest.TestCase):
                 feed_response = client.get("/feed.xml")
 
         page_html = page_response.get_data(as_text=True)
+        self.assertNotIn("Past Tour", page_html)  # finished tours live on the archive page only
         self.assertIn('href="/feed.xml"', page_html)
         self.assertIn("application/rss+xml", page_html)
 

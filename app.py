@@ -253,11 +253,10 @@ def tours():
             data = json.load(json_file)
     except FileNotFoundError:
         data = {"tours": [], "last_updated": None}
-    upcoming_tours, past_tours = split_tours(data["tours"])
+    upcoming_tours, _ = split_tours(data["tours"])
     return render_template(
         "index.html",
         upcoming_tours=upcoming_tours,
-        past_tours=past_tours,
         last_updated=format_last_updated(data.get("last_updated")),
     )
 

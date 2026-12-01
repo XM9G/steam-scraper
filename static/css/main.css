@@ -157,14 +157,6 @@ body {
     margin-right: 10px;
 }
 
-.past-tours {
-    border-top: 2px solid var(--divider);
-    margin-top: 2rem;
-    padding-top: 1rem;
-    margin-left: 10px;
-    margin-right: 10px;
-}
-
 .tour-images {
     flex: 0 0 22%;
     max-width: 16rem;

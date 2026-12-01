@@ -12,13 +12,4 @@
   {% else %}
     <p>No upcoming tours.</p>
   {% endfor %}
-
-  {% if past_tours %}
-    <section class="past-tours">
-      <h2>Past Tours</h2>
-      {% for tour in past_tours %}
-        {{ render_tour(tour) }}
-      {% endfor %}
-    </section>
-  {% endif %}
 {% endblock %}
