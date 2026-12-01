@@ -4,6 +4,7 @@ from datetime import date, datetime, time
 import json
 import os
 import re
+import time as clock
 from urllib.request import Request, urlopen
 
 from tags import tour_tags
@@ -15,7 +16,7 @@ OPERATOR_STYLE = {
     "707 Operations": (0xE0322A, "https://www.707operations.com/day"),
     "Seymour Railway Heritage Centre": (0x1B2237, "https://srhc.org.au/tours/"),
 }
-EMBEDS_PER_MESSAGE = 10  # Discord's limit
+SECONDS_BETWEEN_POSTS = 1  # stay under Discord's webhook rate limit
 
 
 def _first_http_url(items):
@@ -71,13 +72,9 @@ def build_embed(tour):
 
 
 def build_messages(tours):
-    return [
-        {
-            "embeds": [build_embed(tour) for tour in tours[start : start + EMBEDS_PER_MESSAGE]],
-            "allowed_mentions": {"parse": []},
-        }
-        for start in range(0, len(tours), EMBEDS_PER_MESSAGE)
-    ]
+    # One tour per message: Discord merges embeds in the same message that share a URL,
+    # so several tours linking to the same operator page would show up as one.
+    return [{"embeds": [build_embed(tour)], "allowed_mentions": {"parse": []}} for tour in tours]
 
 
 def webhook_urls(value):
@@ -85,7 +82,7 @@ def webhook_urls(value):
     return [url for url in re.split(r"[\s,]+", value or "") if url]
 
 
-def notify_discord(tours, webhook_url=None, opener=urlopen):
+def notify_discord(tours, webhook_url=None, opener=urlopen, sleep=clock.sleep):
     urls = webhook_urls(webhook_url or os.environ.get("DISCORD_WEBHOOK_URL"))
     if not urls or not tours:
         return 0
@@ -93,7 +90,9 @@ def notify_discord(tours, webhook_url=None, opener=urlopen):
     delivered = 0
     for url in urls:
         try:
-            for message in messages:
+            for index, message in enumerate(messages):
+                if index:
+                    sleep(SECONDS_BETWEEN_POSTS)
                 request = Request(
                     url,
                     data=json.dumps(message).encode("utf-8"),

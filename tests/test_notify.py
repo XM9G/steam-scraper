@@ -63,10 +63,12 @@ class EmbedTests(unittest.TestCase):
         ]
         self.assertEqual(build_embed(tour("Members Train", links=links))["url"], "https://example.com/book")
 
-    def test_messages_split_into_batches_of_ten(self):
-        messages = build_messages([tour(f"Tour {i}") for i in range(12)])
+    def test_one_message_per_tour(self):
+        # Discord merges embeds with the same URL in one message, so each tour goes alone.
+        links = [{"text": "Book", "url": "https://example.com/same"}]
+        messages = build_messages([tour(f"Tour {i}", links=links) for i in range(4)])
 
-        self.assertEqual([len(m["embeds"]) for m in messages], [10, 2])
+        self.assertEqual([[e["title"] for e in m["embeds"]] for m in messages], [["Tour 0"], ["Tour 1"], ["Tour 2"], ["Tour 3"]])
 
     def test_messages_have_no_text(self):
         self.assertNotIn("content", build_messages([tour("Solo")])[0])
@@ -83,9 +85,10 @@ class SendTests(unittest.TestCase):
             sent.append(request)
             return FakeResponse()
 
-        count = notify_discord([tour("A")], webhook_url="https://discord.example/api/webhooks/1/x", opener=opener)
+        count = notify_discord([tour("A"), tour("B")], webhook_url="https://discord.example/api/webhooks/1/x", opener=opener, sleep=lambda s: None)
 
         self.assertEqual(count, 1)
+        self.assertEqual([json.loads(r.data)["embeds"][0]["title"] for r in sent], ["A", "B"])
         self.assertEqual(sent[0].get_method(), "POST")
         self.assertEqual(sent[0].get_header("User-agent"), "steam-scraper/1.0")
         self.assertEqual(json.loads(sent[0].data)["embeds"][0]["title"], "A")
